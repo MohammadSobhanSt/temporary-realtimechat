@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+
+
+{% block title %} My groups {% endblock %}
+
+
+{% block content %}
+  
+  <div class="d-flex justify-content-center">
+    <div>
+      {% for group in groups %}
+        <a class="text-info" href="{% url 'chat:grouproom' group.id group.slug %}">{{ group.name }}</a><br>
+      {% endfor %}
+    </div>
+  </div>
+
+{% endblock %}

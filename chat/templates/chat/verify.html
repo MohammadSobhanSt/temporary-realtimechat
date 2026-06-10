@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+
+{% block title %} Verify Group Password {% endblock %}
+
+{% block content %}
+
+    <div class="card">
+        <div class="card-body">
+            <p class="text-danger">Attention:</p>
+            <p>We are sorry, but the owner of this group set a password for that.</p>
+        </div>
+    </div>
+
+    <br>
+
+    <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button class="btn btn-primary" type="submit">Verify Password</button>
+    </form>
+
+{% endblock %}
