@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+
+{% block title %} Create Group {% endblock %}
+
+{% block content %}
+
+    <div class="d-flex justify-content-center">
+      <div class="card" style="width: 22rem;">
+        <div class="card-body">
+          <form action="" method="post">
+            {% csrf_token %}
+            {{ form.as_p }}
+            <div class="d-flex justify-content-center">
+              <button class="btn btn-primary" type="submit">Create</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+{% endblock %}

@@ -1,0 +1,166 @@
+{% extends 'base.html' %}
+
+{% block title %} Private Chat {% endblock %}
+
+{% block content %}
+
+    <p><strong>User: </strong>{{ receiver.username }}</p>
+
+    <div id="chat-log" class="form-control" style="height: 500px; width: 1000px; overflow-y: auto; white-space: pre-wrap;"></div>
+    <br>
+    <div class="d-flex gap-2">
+        <textarea id="user-message" placeholder="Enter your message" class="form-control" style="width: 700px; resize: none; overflow-y: hidden;" rows="1" autofocus="autofocus"></textarea>
+        <button class="btn btn-primary" id="submit-button">Send</button>
+    </div>
+
+    <script>
+        let receiver = "{{ receiver.username }}";
+        let sender = "{{ sender }}";
+        let messages = {};
+        const chatSocket = new WebSocket(
+            'ws://'
+            + window.location.host
+            + '/ws/chat/'
+            + receiver
+            + '/'
+        );
+
+        function autoResizeTextarea(textarea) {
+            textarea.style.height = 'auto';
+            let newHeight = Math.min(textarea.scrollHeight, 200);
+            textarea.style.height = newHeight + 'px';
+        }
+
+        function truncateTo5Words(text) {
+            let words = text.trim().split(/\s+/);
+            if (words.length <= 5) {
+                return text;
+            }
+            return words.slice(0, 5).join(' ') + '...';
+        }
+
+        chatSocket.onmessage = function(e) {
+            const data = JSON.parse(e.data);
+            const chatLog = document.getElementById('chat-log');
+
+            messages[data.pk] = {
+                text: data.message,
+                sender: data.sender
+            };
+
+            if (data.sender === sender) {
+                chatLog.innerHTML += `
+                <div class="card mb-2">
+                    <strong class="text-primary card-title ms-2">You:</strong>
+                    <p class="text-white ms-3">${escapeHtml(data.message)}</p>
+                    <p style="width: 4px; height: 5px;"><button class="btn btn-dark text-secondary reply-btn" data-pk="${data.pk}" data-sender="${data.sender}">Reply</button></p>
+                </div>`;
+            } else {
+                chatLog.innerHTML += `
+                <div class="card mb-2">
+                    <strong class="text-warning card-title ms-2">${receiver}:</strong>
+                    <p class="text-white ms-3">${escapeHtml(data.message)}</p>
+                    <p style="width: 4px; height: 5px;"><button class="btn btn-dark text-secondary reply-btn" data-pk="${data.pk}" data-sender="${data.sender}">Reply</button></p>
+                </div>`;
+            }
+            chatLog.scrollTop = chatLog.scrollHeight;
+        };
+
+        chatSocket.onclose = function(e) {
+            console.error('Chat socket closed unexpectedly');
+        };
+
+        const messageInput = document.getElementById('user-message');
+
+        messageInput.addEventListener('input', function(e) {
+            autoResizeTextarea(this);
+        });
+
+        messageInput.onkeyup = function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                document.getElementById('submit-button').click();
+                setTimeout(() => {
+                    this.style.height = 'auto';
+                }, 0);
+            }
+        };
+
+        messageInput.onkeydown = function(e) {
+            if (e.key === 'Enter' && e.shiftKey) {
+                setTimeout(() => autoResizeTextarea(this), 0);
+            }
+        };
+
+        document.getElementById('submit-button').onclick = function(e) {
+            const messageInputDom = document.getElementById('user-message');
+            const message = messageInputDom.value.trim();
+            let messageSender = sender;
+            let messageReceiver = receiver;
+            if (message) {
+                chatSocket.send(JSON.stringify({
+                    'message': message,
+                    'sender': messageSender,
+                    'receiver': messageReceiver
+                }));
+                messageInputDom.value = '';
+                messageInputDom.style.height = 'auto';
+            }
+        };
+
+        document.getElementById('chat-log').onclick = function(e) {
+            if (e.target.classList.contains('reply-btn')) {
+                let pk = e.target.getAttribute('data-pk');
+                let originalMsgData = messages[pk];
+                if (originalMsgData) {
+                    let originalSender = originalMsgData.sender;
+                    let originalText = originalMsgData.text;
+
+                    let cleanText = originalText;
+                    while (cleanText.trim().startsWith('>')) {
+                        let lines = cleanText.split('\n');
+                        if (lines.length > 0 && lines[0].trim().startsWith('>')) {
+                            lines.shift();
+                            cleanText = lines.join('\n').trim();
+                        } else {
+                            break;
+                        }
+                    }
+
+                    let truncatedText = truncateTo5Words(cleanText);
+
+                    let textarea = document.getElementById('user-message');
+                    let newQuote = `> @${originalSender}: ${truncatedText}\n\n`;
+
+                    let currentLines = textarea.value.split('\n');
+                    let cleanedLines = [];
+                    let foundQuote = false;
+
+                    for (let line of currentLines) {
+                        if (line.trim().startsWith('>') && !foundQuote) {
+                            foundQuote = true;
+                            continue;
+                        }
+                        cleanedLines.push(line);
+                    }
+
+                    let finalText = newQuote + cleanedLines.join('\n').trim();
+                    if (cleanedLines.join('\n').trim() === '') {
+                        finalText = newQuote;
+                    }
+
+                    textarea.value = finalText;
+                    autoResizeTextarea(textarea);
+                    textarea.focus();
+                }
+            }
+        };
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+    </script>
+
+{% endblock %}

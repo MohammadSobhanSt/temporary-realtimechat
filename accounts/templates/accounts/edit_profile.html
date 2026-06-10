@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+
+{% block title %} Edit Profile {% endblock %}
+
+{% block content %}
+
+    <div class="d-flex justify-content-center">
+        <div class="card" style="width: 100%; max-width: 400px;">
+            <div class="card-body text-center">
+                <form action="" method="post">
+                    {% csrf_token %}
+                    <strong>Username:<p>{{ form.username }}</p></strong>
+                    <strong>Bio:<p>{{ form.bio }}</p></strong>
+                    <button type="submit" class="btn btn-success">Update</button><br><hr>
+                    <a href="{% url 'accounts:password_change' %}" class="btn btn-warning">Change Password</a> 
+                    <a class="btn btn-danger" href="{% url 'accounts:user-delete' %}">Delete account</a>
+                </form>
+            </div>
+        </div>
+    </div>
+
+{% endblock %}

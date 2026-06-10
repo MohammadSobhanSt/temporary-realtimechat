@@ -1,0 +1,68 @@
+{% extends 'base.html' %}
+
+{% block title %} Group Chat {% endblock %}
+
+{% block content %}
+
+    <p><strong>Group:</strong> {{ group.name }}</p>
+
+    <div id="chat-log" class="form-control" style="height: 300px; overflow-y: auto; white-space: pre-wrap;" contenteditable="true"></div>
+    <br>
+    <div class="d-flex gap-2">
+        <input type="text" id="user-message" placeholder="Enter your message" class="form-control" style="width: 700px" autofocus="autofocus">
+        <button class="btn btn-primary" id="submit-button">Send</button>
+    </div>
+
+    <script>  
+      let sender = "{{ sender }}";
+      let roomId = "{{ group.id }}";
+
+      let wsUrl = 'ws://' + window.location.host + '/ws/chat/group/' + roomId + '/';
+
+      const chatSocket = new WebSocket(wsUrl);
+      
+      chatSocket.onmessage = function(e) {
+          const data = JSON.parse(e.data);
+          const chatLog = document.getElementById('chat-log');
+          if (data.sender === sender){
+            chatLog.innerHTML += `
+            <div class="card">
+                <strong class="text-primary card-title ms-2">You:</strong>
+                <p class="text-white ms-3">${data.message}</p>
+            </div>`;
+          } else {
+            chatLog.innerHTML += `
+            <div class="card">
+                <strong class="text-warning card-title ms-2">${data.sender}:</strong>
+                <p class="text-white ms-3">${data.message}</p>
+            </div>`;
+              };
+          chatLog.scrollTop = chatLog.scrollHeight;
+      };
+
+      chatSocket.onclose = function(e) {
+          console.error('Chat socket closed unexpectedly');
+      };
+
+      document.getElementById('user-message').onkeyup = function(e) {
+            if (e.key === 'Enter') {  
+                document.getElementById('submit-button').click();
+            }
+        };
+
+        document.getElementById('submit-button').onclick = function(e) {
+            const messageInputDom = document.getElementById('user-message');
+            const message = messageInputDom.value.trim();
+            let messageSender = sender;
+            if (message) {
+                chatSocket.send(JSON.stringify({
+                    'message': message,
+                    'sender': messageSender
+                }));
+                messageInputDom.value = '';
+            }
+        };
+
+    </script>
+
+{% endblock %}
